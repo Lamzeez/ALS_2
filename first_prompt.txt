@@ -1,0 +1,44 @@
+Can you please help me build my 9Class ALS system? This is an Alternative Learning System (ALS) where ALS Centers/Schools can teach students with core academic subjects for free. We are targeting those people who want to learn basic lessons in life even if they're old or young, they can enroll into the centers and still learn. We also aim to prioritize those people living in areas in the Davao Oriental, Philippines who don't got proper internet connection that's why we would like this system to be offline-first and then sync only when the users can restore their internet connection.
+
+Families can barely afford their students a simple phone that's why we want this system to be optimized for them.
+
+
+
+The system should include 4 users (optimized for):
+1. System Admin (Web)
+2. ALS Center Admin (Web)
+3. Teacher (Mobile App)
+4. Student (Mobile App)
+
+
+The system's flow for each user should be:
+A. System Admin (Web)
+ 1. Oversees the whole system
+ 2. Approves/Rejects a registration of an ALS Center submitted by an ALS Center Admin.
+ 3. Has the privileges of a System's Admin.
+B. ALS Center Admin (Web)
+ 1. Registers their ALS Center, filling all the required information through the 9Class ALS website.
+ 2. Waits for their ALS Center's registration approval from the System Admin.
+ 3. Once approved, the ALS Center Admin can oversee their whole ALS Center, with admin privileges of their own ALS Center.
+ 4. Creates their own ALS Center's core academic subjects where Teachers can select and create their own courses.
+ 5. Approves/Rejects a registration of a Teacher from their ALS Center.
+C. Teacher (Mobile App)
+ 1. Installs and registers in the app by selecting their role (Teacher), their ALS Center, and inputs all required information related to an ALS Center teacher.
+ 2. Once verified and approved by their ALS Center Admin, the teacher can then create one or many subjects by selecting a Core Academic Subject as their subject's main branch which was created by their ALS Center Admin and by providing the subject code (e.g., ENGVI, SCI101, MATH102, STEM121) and the subject description (e.g., English for Grade VI, Science 101, Mathematics 102, STEM 121 for Grade 12).
+ 3. After creating a subject, the teacher can then structure the subject (already has a structured template) where he/she can alter and provide the curriculum, the whole subject's overview, timeline, and upload all the learning materials (docx, ppt, pdf, mp3, mp4, jpeg, jpg, png) as well as the lessons in which the student can track in their own Student's screens. 
+ 4. The teacher will then have the option who to share the subject's password to his/her students, where the students will then be able to search for the subject code and then enter the subject's password in order to enroll. 
+D. Student (Mobile App)
+ 1. Students will have to register by selecting his role (Student), selecting the ALS Center where he's currently enrolled in, selects their education level category e.g., Basic Literacy Program (BLP), Elementary Level ALS, Junior High School ALS, and Senior High School ALS and select which grade/level, and provides all the necessary information for an ALS Student. 
+ 2. After registering, the student has his own screens and a home page dashboard with the list of the available subjects in their ALS Center.
+ 3. The student can also search for his subject code for fast subject discovery and when the student selects the subject that he wants to enroll in, he will then be asked to enter the subject's password (which the teacher has shared).
+ 4. After correct password input, the student will be able to see the overview of the subject, the course timeline, the learning materials, lessons, and the progress of his work within the subject. 
+
+
+Notes:
+- Teacher and Student's mobile app should use the same app. 
+- Along with the necessary tabs/pages, there should be an announcement tab for the Teachers where they can send announcements for their students within their subjects and the announcements should reflect the Students' screens dynamically.
+- Tech stack for this should be Dart + Flutter with a backend of a Supabase database and auth.
+
+
+
+If you want to ask me questions about this system in order for you to provide a clear response, please feel free to ask me.
