@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/service_locator.dart';
 import '../../../data/repositories/auth_repository.dart';
 
@@ -30,18 +31,29 @@ class _CenterAdminRegisterScreenState extends State<CenterAdminRegisterScreen> {
         centerName: _centerNameController.text.trim(),
         centerLocation: _locationController.text.trim(),
       );
+
+      // CRITICAL: Sign out immediately because Supabase auto-logs in after signup.
+      // We want them to wait for approval before they can actually enter.
+      await Supabase.instance.client.auth.signOut();
       
       if (mounted) {
         showDialog(
           context: context,
+          barrierDismissible: false,
           builder: (context) => AlertDialog(
             title: const Text('Registration Submitted'),
             content: const Text('Your ALS Center registration is now pending approval from the System Admin. You will be able to log in once approved.'),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(context); // Pop dialog
+                  Navigator.pop(context); // Go back to login screen
+                }, 
+                child: const Text('OK')
+              )
             ],
           ),
-        ).then((_) => Navigator.pop(context));
+        );
       }
     } catch (e) {
       if (mounted) {

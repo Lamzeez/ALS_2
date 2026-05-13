@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'core/service_locator.dart';
-import 'ui/screens/auth/login_screen.dart';
-import 'ui/screens/admin/admin_dashboard.dart';
+import 'ui/screens/auth/system_admin_login_screen.dart';
+import 'ui/screens/admin/system_admin_dashboard.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -39,13 +39,30 @@ class SystemAuthWrapper extends StatelessWidget {
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
         final session = snapshot.data?.session;
-        if (session == null) return const LoginScreen();
+        if (session == null) return const SystemAdminLoginScreen();
         
         final role = session.user.userMetadata?['role'];
         if (role == 'system_admin') {
-          return const AdminDashboard(role: 'system_admin');
+          return const SystemAdminDashboard();
         } else {
-          return const Scaffold(body: Center(child: Text("Access Denied: You must be the System Admin")));
+          return Scaffold(
+            body: Center(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  const Icon(Icons.lock_person, size: 64, color: Colors.red),
+                  const SizedBox(height: 16),
+                  const Text("Access Denied: You must be the System Admin", 
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 24),
+                  ElevatedButton(
+                    onPressed: () => Supabase.instance.client.auth.signOut(),
+                    child: const Text("Logout and try again"),
+                  ),
+                ],
+              ),
+            ),
+          );
         }
       },
     );

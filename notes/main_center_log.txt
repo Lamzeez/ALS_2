@@ -1,0 +1,9 @@
+PS D:\Documents\Studies\SY_2025-2026\SEM2\EmergingTech\ALS-Bondave\ALS_9Class> flutter run -t lib/main_center.dart -d chrome
+Launching lib/main_center.dart on Chrome in debug mode...
+lib/ui/screens/auth/center_admin_register_screen.dart:36:13: Error: The getter 'Supabase' isn't defined for the type '_CenterAdminRegisterScreenState'.
+ - '_CenterAdminRegisterScreenState' is from 'package:als_9class/ui/screens/auth/center_admin_register_screen.dart' ('lib/ui/screens/auth/center_admin_register_screen.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'Supabase'.
+      await Supabase.instance.client.auth.signOut();
+            ^^^^^^^^
+Waiting for connection from debug service on Chrome...             14.3s
+Failed to compile application.

@@ -26,6 +26,7 @@ CREATE TABLE profiles (
     role user_role NOT NULL,
     als_center_id UUID REFERENCES als_centers(id),
     is_verified BOOLEAN DEFAULT FALSE,
+    is_active BOOLEAN DEFAULT TRUE,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -121,4 +122,18 @@ $$ language 'plpgsql';
 
 CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 CREATE TRIGGER update_als_centers_updated_at BEFORE UPDATE ON als_centers FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
--- (Apply to other tables as needed)
+
+-- 11. System Settings (Single row for global config)
+CREATE TABLE system_settings (
+    id INT PRIMARY KEY DEFAULT 1,
+    is_maintenance_mode BOOLEAN DEFAULT FALSE,
+    global_announcement TEXT,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT single_row CHECK (id = 1)
+);
+
+-- Insert default settings
+INSERT INTO system_settings (id, is_maintenance_mode, global_announcement) 
+VALUES (1, FALSE, NULL)
+ON CONFLICT (id) DO NOTHING;
+

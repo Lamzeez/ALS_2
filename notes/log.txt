@@ -1,52 +1,17 @@
-Unhandled exception:
-Unsupported operation: Unsupported invalid type InvalidType(<invalid>) (InvalidType).
-#0      throwUnsupportedInvalidType (package:dev_compiler/src/kernel/kernel_helpers.dart:13)
-#1      JSTypeRep.typeFor (package:dev_compiler/src/kernel/js_typerep.dart:86)
-#2      LibraryCompiler._emitIsExpression (package:dev_compiler/src/kernel/compiler_new.dart:8612)
-#3      LibraryCompiler.visitIsExpression (package:dev_compiler/src/kernel/compiler_new.dart:8599)
-#4      IsExpression.accept (package:kernel/src/ast/expressions.dart:3506)
-#5      LibraryCompiler._visitExpression (package:dev_compiler/src/kernel/compiler_new.dart:5146)
-#6      LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5137)
-#7      LibraryCompiler._visitTest.shortCircuit (package:dev_compiler/src/kernel/compiler_new.dart:5121)
-#8      LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5125)
-#9      LibraryCompiler._visitTest.shortCircuit (package:dev_compiler/src/kernel/compiler_new.dart:5121)
-#10     LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5125)
-#11     LibraryCompiler._visitTest.shortCircuit (package:dev_compiler/src/kernel/compiler_new.dart:5121)
-#12     LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5125)
-#13     LibraryCompiler._visitTest.shortCircuit (package:dev_compiler/src/kernel/compiler_new.dart:5121)
-#14     LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5125)
-#15     LibraryCompiler._visitTest.shortCircuit (package:dev_compiler/src/kernel/compiler_new.dart:5121)
-#16     LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5125)
-#17     LibraryCompiler._visitTest.shortCircuit (package:dev_compiler/src/kernel/compiler_new.dart:5121)
-#18     LibraryCompiler._visitTest (package:dev_compiler/src/kernel/compiler_new.dart:5126)
-#19     LibraryCompiler.visitLogicalExpression (package:dev_compiler/src/kernel/compiler_new.dart:8500)
-#20     LogicalExpression.accept (package:kernel/src/ast/expressions.dart:2892)
-#21     LibraryCompiler._visitExpression (package:dev_compiler/src/kernel/compiler_new.dart:5146)
-#22     LibraryCompiler.visitReturnStatement (package:dev_compiler/src/kernel/compiler_new.dart:5901)
-#23     ReturnStatement.accept (package:kernel/src/ast/statements.dart:1076)
-#24     LibraryCompiler._visitStatement (package:dev_compiler/src/kernel/compiler_new.dart:5043)
-#25     LibraryCompiler._emitFunctionScopedBody (package:dev_compiler/src/kernel/compiler_new.dart:5080)
-#26     LibraryCompiler._emitFunction.<anonymous closure> (package:dev_compiler/src/kernel/compiler_new.dart:4666)
-#27     LibraryCompiler._withLetScope (package:dev_compiler/src/kernel/compiler_new.dart:3660)
-#28     LibraryCompiler._withCurrentFunction (package:dev_compiler/src/kernel/compiler_new.dart:4840)
-#29     LibraryCompiler._emitFunction (package:dev_compiler/src/kernel/compiler_new.dart:4658)
-#30     LibraryCompiler._emitMethodDeclaration.<anonymous closure> (package:dev_compiler/src/kernel/compiler_new.dart:2940)
-#31     LibraryCompiler._withMethodDeclarationContext (package:dev_compiler/src/kernel/compiler_new.dart:4865)
-#32     LibraryCompiler._emitMethodDeclaration (package:dev_compiler/src/kernel/compiler_new.dart:2938)
-#33     LibraryCompiler._emitClassProperties (package:dev_compiler/src/kernel/compiler_new.dart:2879)
-#34     LibraryCompiler._emitClassDeclaration (package:dev_compiler/src/kernel/compiler_new.dart:1480)
-#35     LibraryCompiler._emitClass (package:dev_compiler/src/kernel/compiler_new.dart:1418)
-#36     List.forEach (dart:core-patch/growable_array.dart:428)
-#37     LibraryCompiler._emitLibrary (package:dev_compiler/src/kernel/compiler_new.dart:1340)
-#38     LibraryCompiler.emitLibrary (package:dev_compiler/src/kernel/compiler_new.dart:954)
-#39     LibraryBundleCompiler.emitModule (package:dev_compiler/src/kernel/compiler_new.dart:165)
-#40     IncrementalJavaScriptBundler.compile (package:frontend_server/src/javascript_bundle.dart:324)
-#41     FrontendCompiler.writeJavaScriptBundle (package:frontend_server/frontend_server.dart:909)
-<asynchronous suspension>
-#42     FrontendCompiler.compile (package:frontend_server/frontend_server.dart:715)
-<asynchronous suspension>
-#43     listenAndCompile.<anonymous closure> (package:frontend_server/frontend_server.dart:1436)
-<asynchronous suspension>
-The Dart compiler exited unexpectedly.
-Waiting for connection from debug service on Chrome...             23.0s
+PS D:\Documents\Studies\SY_2025-2026\SEM2\EmergingTech\ALS-Bondave\ALS_9Class> flutter run -d chrome -t lib/main_system.dart
+Launching lib/main_system.dart on Chrome in debug mode...
+lib/ui/screens/admin/system_admin_dashboard.dart:122:57: Error: Not a constant expression.
+    var query = _supabase.from(table).select('*', const FetchOptions(count: CountOption.exact, head: true));
+                                                        ^^^^^^^^^^^^
+lib/ui/screens/admin/system_admin_dashboard.dart:122:45: Error: Too many positional arguments: 1 allowed, but 2 found.
+Try removing the extra positional arguments.
+    var query = _supabase.from(table).select('*', const FetchOptions(count: CountOption.exact, head: true));
+                                            ^
+lib/ui/screens/admin/system_admin_dashboard.dart:140:58: Error: No named parameter with the name 'primary_key'.
+            stream: _supabase.from('als_centers').stream(primary_key: ['id']).order('created_at'),
+                                                         ^^^^^^^^^^^
+lib/ui/screens/admin/system_admin_dashboard.dart:212:55: Error: No named parameter with the name 'primary_key'.
+            stream: _supabase.from('profiles').stream(primary_key: ['id']).order('created_at'),
+                                                      ^^^^^^^^^^^
+Waiting for connection from debug service on Chrome...             14.7s
 Failed to compile application.
