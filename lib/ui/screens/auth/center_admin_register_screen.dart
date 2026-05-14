@@ -34,7 +34,7 @@ class _CenterAdminRegisterScreenState extends State<CenterAdminRegisterScreen> {
 
       // CRITICAL: Sign out immediately because Supabase auto-logs in after signup.
       // We want them to wait for approval before they can actually enter.
-      await Supabase.instance.client.auth.signOut();
+      await getIt<AuthRepository>().signOut();
       
       if (mounted) {
         showDialog(

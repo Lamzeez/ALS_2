@@ -42,14 +42,21 @@ class AuthRepository {
       },
     );
 
-    if (authResponse.user != null) {
-      // 2. Create the ALS Center record in 'pending' status
-      await _client.from('als_centers').insert({
-        'name': centerName,
-        'location': centerLocation,
-        'status': 'pending',
-        'admin_id': authResponse.user!.id,
-      });
+    final user = authResponse.user;
+    if (user != null) {
+      try {
+        // 2. Create the ALS Center record in 'pending' status
+        await _client.from('als_centers').insert({
+          'name': centerName,
+          'location': centerLocation,
+          'status': 'pending',
+          'admin_id': user.id,
+        });
+      } catch (e) {
+        // If center creation fails, we should ideally roll back or handle it.
+        // For now, we'll rethrow to let the UI handle it.
+        rethrow;
+      }
     }
   }
 

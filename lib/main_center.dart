@@ -45,14 +45,65 @@ class CenterAuthWrapper extends StatelessWidget {
         final role = user.userMetadata?['role'];
         
         if (role == 'center_admin') {
-          return FutureBuilder<Map<String, dynamic>>(
-            future: Supabase.instance.client.from('profiles').select('is_verified').eq('id', user.id).single(),
+          return FutureBuilder<Map<String, dynamic>?>(
+            future: Supabase.instance.client.from('profiles').select('is_verified').eq('id', user.id).maybeSingle(),
             builder: (context, profileSnapshot) {
               if (profileSnapshot.connectionState == ConnectionState.waiting) {
                 return const Scaffold(body: Center(child: CircularProgressIndicator()));
               }
               
-              final isVerified = profileSnapshot.data?['is_verified'] ?? false;
+              if (profileSnapshot.hasError) {
+                return Scaffold(
+                  body: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.error_outline, size: 64, color: Colors.red),
+                          const SizedBox(height: 16),
+                          Text("Database Error: ${profileSnapshot.error}", 
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 24),
+                          ElevatedButton(
+                            onPressed: () => Supabase.instance.client.auth.signOut(),
+                            child: const Text("Logout and try again"),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+              
+              final profileData = profileSnapshot.data;
+              if (profileData == null) {
+                return Scaffold(
+                  body: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.person_off, size: 64, color: Colors.red),
+                        const SizedBox(height: 16),
+                        const Text("Profile Not Found", 
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        const Padding(
+                          padding: EdgeInsets.all(32.0),
+                          child: Text("Your account exists but your profile was not created. Please contact the System Admin to sync your account.", 
+                            textAlign: TextAlign.center),
+                        ),
+                        ElevatedButton(
+                          onPressed: () => Supabase.instance.client.auth.signOut(),
+                          child: const Text("Logout"),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }
+              
+              final isVerified = profileData['is_verified'] ?? false;
               if (!isVerified) {
                 return Scaffold(
                   body: Center(

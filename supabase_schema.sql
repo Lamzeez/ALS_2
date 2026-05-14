@@ -3,12 +3,18 @@
 -- Enable UUID extension
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- 1. Roles Enum
-CREATE TYPE user_role AS ENUM ('system_admin', 'center_admin', 'teacher', 'student');
-CREATE TYPE center_status AS ENUM ('pending', 'approved', 'rejected');
+-- 1. Roles Enum (Check if exists first)
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'user_role') THEN
+        CREATE TYPE user_role AS ENUM ('system_admin', 'center_admin', 'teacher', 'student');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'center_status') THEN
+        CREATE TYPE center_status AS ENUM ('pending', 'approved', 'rejected');
+    END IF;
+END $$;
 
 -- 2. ALS Centers Table
-CREATE TABLE als_centers (
+CREATE TABLE IF NOT EXISTS als_centers (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,
     location TEXT NOT NULL,
@@ -19,7 +25,7 @@ CREATE TABLE als_centers (
 );
 
 -- 3. Profiles Table (Extends Supabase Auth)
-CREATE TABLE profiles (
+CREATE TABLE IF NOT EXISTS profiles (
     id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     email TEXT UNIQUE NOT NULL,
     full_name TEXT NOT NULL,
@@ -32,7 +38,7 @@ CREATE TABLE profiles (
 );
 
 -- 4. Core Subjects (Created by Center Admin)
-CREATE TABLE core_subjects (
+CREATE TABLE IF NOT EXISTS core_subjects (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,
     als_center_id UUID REFERENCES als_centers(id) ON DELETE CASCADE,
@@ -41,7 +47,7 @@ CREATE TABLE core_subjects (
 );
 
 -- 5. Subjects (Created by Teacher)
-CREATE TABLE subjects (
+CREATE TABLE IF NOT EXISTS subjects (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     teacher_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
     core_subject_id UUID REFERENCES core_subjects(id) ON DELETE CASCADE,
@@ -53,7 +59,7 @@ CREATE TABLE subjects (
 );
 
 -- 6. Enrollments
-CREATE TABLE enrollments (
+CREATE TABLE IF NOT EXISTS enrollments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
     subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
@@ -62,7 +68,7 @@ CREATE TABLE enrollments (
 );
 
 -- 7. Learning Materials
-CREATE TABLE learning_materials (
+CREATE TABLE IF NOT EXISTS learning_materials (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
@@ -72,7 +78,7 @@ CREATE TABLE learning_materials (
 );
 
 -- 8. Lessons
-CREATE TABLE lessons (
+CREATE TABLE IF NOT EXISTS lessons (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
@@ -83,7 +89,7 @@ CREATE TABLE lessons (
 );
 
 -- 9. Announcements
-CREATE TABLE announcements (
+CREATE TABLE IF NOT EXISTS announcements (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
     teacher_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
@@ -93,7 +99,7 @@ CREATE TABLE announcements (
 );
 
 -- 10. Student Progress
-CREATE TABLE student_progress (
+CREATE TABLE IF NOT EXISTS student_progress (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
     lesson_id UUID REFERENCES lessons(id) ON DELETE CASCADE,
@@ -102,14 +108,93 @@ CREATE TABLE student_progress (
     UNIQUE(student_id, lesson_id)
 );
 
--- RLS POLICIES (Example: Profiles)
-ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+-- 11. System Settings
+CREATE TABLE IF NOT EXISTS system_settings (
+    id INT PRIMARY KEY DEFAULT 1,
+    is_maintenance_mode BOOLEAN DEFAULT FALSE,
+    global_announcement TEXT,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+    CONSTRAINT single_row CHECK (id = 1)
+);
 
+-- Insert default settings if not present
+INSERT INTO system_settings (id, is_maintenance_mode, global_announcement) 
+VALUES (1, FALSE, NULL)
+ON CONFLICT (id) DO NOTHING;
+
+-- RLS POLICIES
+ALTER TABLE als_centers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE system_settings ENABLE ROW LEVEL SECURITY;
+
+-- 1. als_centers Policies
+DROP POLICY IF EXISTS "Allow anonymous center registration" ON als_centers;
+CREATE POLICY "Allow anonymous center registration" 
+ON als_centers FOR INSERT TO public 
+WITH CHECK (status = 'pending');
+
+DROP POLICY IF EXISTS "Allow public center viewing" ON als_centers;
+CREATE POLICY "Allow public center viewing" 
+ON als_centers FOR SELECT TO public 
+USING (true);
+
+DROP POLICY IF EXISTS "System Admin Full Access" ON als_centers;
+CREATE POLICY "System Admin Full Access" 
+ON als_centers FOR ALL TO authenticated 
+USING (
+    (auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin'
+);
+
+-- 2. profiles Policies
+DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON profiles;
 CREATE POLICY "Public profiles are viewable by everyone" 
 ON profiles FOR SELECT USING (true);
 
+DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
 CREATE POLICY "Users can update own profile" 
 ON profiles FOR UPDATE USING (auth.uid() = id);
+
+DROP POLICY IF EXISTS "System Admin Profile Management" ON profiles;
+CREATE POLICY "System Admin Profile Management"
+ON profiles FOR ALL TO authenticated
+USING (
+    (auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin'
+);
+
+-- 3. system_settings Policies
+DROP POLICY IF EXISTS "Allow everyone to view settings" ON system_settings;
+CREATE POLICY "Allow everyone to view settings"
+ON system_settings FOR SELECT TO public
+USING (true);
+
+DROP POLICY IF EXISTS "Allow system admins to manage settings" ON system_settings;
+CREATE POLICY "Allow system admins to manage settings"
+ON system_settings FOR ALL TO public
+USING (
+    (auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin'
+);
+
+-- TRIGGERS & FUNCTIONS
+
+-- Trigger to create a profile when a new user signs up
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS $$
+BEGIN
+    INSERT INTO public.profiles (id, email, full_name, role)
+    VALUES (
+        NEW.id,
+        NEW.email,
+        COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
+        (COALESCE(NEW.raw_user_meta_data->>'role', 'student'))::user_role
+    );
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+    AFTER INSERT ON auth.users
+    FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
 -- Trigger for updated_at
 CREATE OR REPLACE FUNCTION update_updated_at_column()
@@ -120,20 +205,21 @@ BEGIN
 END;
 $$ language 'plpgsql';
 
+DROP TRIGGER IF EXISTS update_profiles_updated_at ON profiles;
 CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
+
+DROP TRIGGER IF EXISTS update_als_centers_updated_at ON als_centers;
 CREATE TRIGGER update_als_centers_updated_at BEFORE UPDATE ON als_centers FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
 
--- 11. System Settings (Single row for global config)
-CREATE TABLE system_settings (
-    id INT PRIMARY KEY DEFAULT 1,
-    is_maintenance_mode BOOLEAN DEFAULT FALSE,
-    global_announcement TEXT,
-    updated_at TIMESTAMPTZ DEFAULT NOW(),
-    CONSTRAINT single_row CHECK (id = 1)
-);
-
--- Insert default settings
-INSERT INTO system_settings (id, is_maintenance_mode, global_announcement) 
-VALUES (1, FALSE, NULL)
-ON CONFLICT (id) DO NOTHING;
-
+-- Enable Realtime
+DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'als_centers') THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE als_centers;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'profiles') THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE profiles;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'system_settings') THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE system_settings;
+    END IF;
+END $$;

@@ -53,27 +53,20 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(32),
-              child: _buildContent(),
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  _buildOverview(),
+                  _buildCentersManagement(),
+                  _buildUserManagement(),
+                  _buildSettings(),
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
-  }
-
-  Widget _buildContent() {
-    switch (_selectedIndex) {
-      case 0:
-        return _buildOverview();
-      case 1:
-        return _buildCentersManagement();
-      case 2:
-        return _buildUserManagement();
-      case 3:
-        return _buildSettings();
-      default:
-        return const Center(child: Text('Coming Soon'));
-    }
   }
 
   final _announcementController = TextEditingController();
@@ -83,8 +76,22 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _supabase.from('system_settings').stream(primaryKey: ['id']).limit(1),
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return Center(child: Text('Error: ${snapshot.error}'));
+        }
+        
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          return const Center(child: CircularProgressIndicator());
+          // If stream is empty, check if we should show a specific message or just wait
+          return const Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                CircularProgressIndicator(),
+                SizedBox(height: 16),
+                Text('Loading settings... Ensure Realtime is enabled.'),
+              ],
+            ),
+          );
         }
 
         final settings = snapshot.data!.first;
@@ -440,19 +447,23 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
                   final user = users[index];
                   final bool isActive = user['is_active'] ?? true;
                   final bool isVerified = user['is_verified'] ?? false;
+                  final String fullName = user['full_name'] ?? 'Unknown User';
+                  final String email = user['email'] ?? 'No Email';
+                  final String role = user['role'] ?? 'student';
 
                   return Card(
                     color: isActive ? null : Colors.grey.shade200,
                     child: ListTile(
                       leading: CircleAvatar(
-                        backgroundColor: _getRoleColor(user['role']),
-                        child: Text(user['full_name'][0], style: const TextStyle(color: Colors.white)),
+                        backgroundColor: _getRoleColor(role),
+                        child: Text(fullName.isNotEmpty ? fullName[0].toUpperCase() : '?', 
+                          style: const TextStyle(color: Colors.white)),
                       ),
-                      title: Text(user['full_name'], style: TextStyle(
+                      title: Text(fullName, style: TextStyle(
                         decoration: isActive ? null : TextDecoration.lineThrough,
                         fontWeight: FontWeight.bold
                       )),
-                      subtitle: Text('${user['role']} | ${user['email']}'),
+                      subtitle: Text('${role.replaceAll('_', ' ')} | $email'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [

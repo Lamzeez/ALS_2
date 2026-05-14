@@ -1,0 +1,15 @@
+Database Tables and RLS Policies
+
+Table: als_centers
+- Allow anonymous center registration | INSERT | public
+- Allow public center viewing         | SELECT | public
+- System Admin Full Access            | ALL    | authenticated
+
+Table: profiles
+- Public profiles are viewable by everyone | SELECT | public
+- System Admin Profile Management          | ALL    | authenticated
+- Users can update own profile             | UPDATE | public
+
+Table: system_settings
+- Allow everyone to view settings       | SELECT | public
+- Allow system admins to manage settings | ALL    | public

@@ -100,7 +100,16 @@ class _CenterAdminDashboardState extends State<CenterAdminDashboard> {
           Expanded(
             child: Container(
               padding: const EdgeInsets.all(32),
-              child: _buildContent(),
+              child: IndexedStack(
+                index: _selectedIndex,
+                children: [
+                  _buildOverview(),
+                  _buildUserManagement('teacher'),
+                  _buildUserManagement('student'),
+                  _buildCoreSubjectsView(),
+                  _buildSettings(),
+                ],
+              ),
             ),
           ),
         ],
@@ -108,14 +117,41 @@ class _CenterAdminDashboardState extends State<CenterAdminDashboard> {
     );
   }
 
-  Widget _buildContent() {
-    switch (_selectedIndex) {
-      case 0: return _buildOverview();
-      case 1: return _buildUserManagement('teacher');
-      case 2: return _buildUserManagement('student');
-      case 3: return _buildCoreSubjectsView();
-      default: return const Center(child: Text('Settings (Coming Soon)'));
-    }
+  Widget _buildSettings() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('Center Settings', style: Theme.of(context).textTheme.headlineMedium),
+        const SizedBox(height: 30),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text('Center Information', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 20),
+                ListTile(
+                  leading: const Icon(Icons.business),
+                  title: const Text('Center Name'),
+                  subtitle: Text(_centerData!['name']),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.location_on),
+                  title: const Text('Location'),
+                  subtitle: Text(_centerData!['location']),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.info),
+                  title: const Text('Status'),
+                  subtitle: Text(_centerData!['status'].toString().toUpperCase()),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
   }
 
   Widget _buildOverview() {
