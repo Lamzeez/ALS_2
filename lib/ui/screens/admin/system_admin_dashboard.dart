@@ -15,44 +15,75 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FE), // Modern light background
       body: Row(
         children: [
+          // Navigation Rail with improved styling
           NavigationRail(
             extended: true,
+            minExtendedWidth: 220,
             selectedIndex: _selectedIndex,
+            backgroundColor: Colors.white,
+            indicatorColor: Colors.deepPurple.withOpacity(0.1),
+            selectedIconTheme: const IconThemeData(color: Colors.deepPurple),
+            selectedLabelTextStyle: const TextStyle(color: Colors.deepPurple, fontWeight: FontWeight.bold),
             onDestinationSelected: (int index) => setState(() => _selectedIndex = index),
-            leading: const Column(
+            leading: Column(
               children: [
-                SizedBox(height: 20),
-                Icon(Icons.admin_panel_settings, size: 40, color: Colors.deepPurple),
-                SizedBox(height: 10),
-                Text('System Admin', style: TextStyle(fontWeight: FontWeight.bold)),
-                SizedBox(height: 20),
+                const SizedBox(height: 32),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.deepPurple.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(Icons.shield_rounded, size: 40, color: Colors.deepPurple),
+                ),
+                const SizedBox(height: 16),
+                const Text('System Admin', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                const SizedBox(height: 32),
               ],
             ),
             destinations: const [
-              NavigationRailDestination(icon: Icon(Icons.dashboard), label: Text('Overview')),
-              NavigationRailDestination(icon: Icon(Icons.business), label: Text('ALS Centers')),
-              NavigationRailDestination(icon: Icon(Icons.people), label: Text('User Management')),
-              NavigationRailDestination(icon: Icon(Icons.settings), label: Text('Settings')),
+              NavigationRailDestination(
+                icon: Icon(Icons.dashboard_outlined),
+                selectedIcon: Icon(Icons.dashboard_rounded),
+                label: Text('Overview'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.business_outlined),
+                selectedIcon: Icon(Icons.business_rounded),
+                label: Text('ALS Centers'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.people_outline),
+                selectedIcon: Icon(Icons.people_rounded),
+                label: Text('User Management'),
+              ),
+              NavigationRailDestination(
+                icon: Icon(Icons.settings_outlined),
+                selectedIcon: Icon(Icons.settings_rounded),
+                label: Text('Settings'),
+              ),
             ],
             trailing: Expanded(
               child: Align(
                 alignment: Alignment.bottomCenter,
                 child: Padding(
-                  padding: const EdgeInsets.only(bottom: 20.0),
-                  child: IconButton(
-                    icon: const Icon(Icons.logout),
+                  padding: const EdgeInsets.only(bottom: 24.0),
+                  child: TextButton.icon(
                     onPressed: () => _supabase.auth.signOut(),
+                    icon: const Icon(Icons.logout_rounded, color: Colors.redAccent),
+                    label: const Text('Logout', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold)),
                   ),
                 ),
               ),
             ),
           ),
-          const VerticalDivider(thickness: 1, width: 1),
+          const VerticalDivider(thickness: 1, width: 1, color: Color(0xFFE0E0E0)),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.all(32),
+              padding: const EdgeInsets.all(40),
               child: IndexedStack(
                 index: _selectedIndex,
                 children: [
@@ -81,7 +112,6 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
         }
         
         if (!snapshot.hasData || snapshot.data!.isEmpty) {
-          // If stream is empty, check if we should show a specific message or just wait
           return const Center(
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -105,12 +135,17 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('System Settings', style: Theme.of(context).textTheme.headlineMedium),
+              Text('System Settings', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
               const SizedBox(height: 30),
               
               Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                ),
                 child: Padding(
-                  padding: const EdgeInsets.all(24.0),
+                  padding: const EdgeInsets.all(32.0),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -129,16 +164,22 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
                       TextField(
                         controller: _announcementController,
                         maxLines: 3,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: 'Enter announcement text here...',
-                          border: OutlineInputBorder(),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 24),
                       Row(
                         children: [
                           ElevatedButton(
                             onPressed: _isSavingSettings ? null : () => _updateGlobalAnnouncement(),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.deepPurple,
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
                             child: const Text('Update Announcement'),
                           ),
                           const SizedBox(width: 12),
@@ -159,11 +200,21 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
               const SizedBox(height: 24),
               
               Card(
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(color: Colors.grey.shade300, width: 1.5),
+                ),
                 child: SwitchListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                   title: const Text('Maintenance Mode', 
                     style: TextStyle(fontWeight: FontWeight.bold)),
                   subtitle: const Text('If enabled, only System Admins can access the application.'),
-                  secondary: const Icon(Icons.build, color: Colors.orange),
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(color: Colors.orange.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                    child: const Icon(Icons.build_rounded, color: Colors.orange),
+                  ),
                   value: isMaintenance,
                   onChanged: (bool value) => _toggleMaintenanceMode(value),
                 ),
@@ -217,13 +268,27 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('System Overview', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 30),
+        Text(
+          'System Overview', 
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF1A1C1E),
+            letterSpacing: -1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Real-time statistics across all ALS centers.',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+        ),
+        const SizedBox(height: 40),
         Row(
           children: [
-            _buildStatCard('Total Centers', 'als_centers', Icons.business, Colors.blue),
-            _buildStatCard('Total Teachers', 'profiles', Icons.person, Colors.green, filter: {'role': 'teacher'}),
-            _buildStatCard('Total Students', 'profiles', Icons.school, Colors.orange, filter: {'role': 'student'}),
+            _buildStatCard('Total Centers', 'als_centers', Icons.business_rounded, Colors.blue),
+            const SizedBox(width: 24),
+            _buildStatCard('Total Teachers', 'profiles', Icons.person_rounded, Colors.green, filter: {'role': 'teacher'}),
+            const SizedBox(width: 24),
+            _buildStatCard('Total Students', 'profiles', Icons.school_rounded, Colors.orange, filter: {'role': 'student'}),
           ],
         ),
       ],
@@ -232,26 +297,56 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
 
   Widget _buildStatCard(String title, String table, IconData icon, Color color, {Map<String, String>? filter}) {
     return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            children: [
-              Icon(icon, size: 40, color: color),
-              const SizedBox(height: 10),
-              Text(title, style: const TextStyle(fontSize: 16, color: Colors.grey)),
-              const SizedBox(height: 5),
-              FutureBuilder<int>(
-                future: _getCount(table, filter),
-                builder: (context, snapshot) {
-                  return Text(
-                    snapshot.hasData ? snapshot.data.toString() : '...',
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  );
-                },
+      child: Container(
+        padding: const EdgeInsets.all(32),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.grey.shade300, width: 1.5),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 20,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                borderRadius: BorderRadius.circular(12),
               ),
-            ],
-          ),
+              child: Icon(icon, size: 28, color: color),
+            ),
+            const SizedBox(height: 24),
+            FutureBuilder<int>(
+              future: _getCount(table, filter),
+              builder: (context, snapshot) {
+                return Text(
+                  snapshot.hasData ? snapshot.data.toString() : '...',
+                  style: const TextStyle(
+                    fontSize: 36, 
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF1A1C1E),
+                    letterSpacing: -1,
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 4),
+            Text(
+              title, 
+              style: TextStyle(
+                fontSize: 14, 
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -276,54 +371,128 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('ALS Center Management', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 20),
+        Text(
+          'ALS Center Management', 
+          style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+            fontWeight: FontWeight.bold,
+            color: const Color(0xFF1A1C1E),
+            letterSpacing: -1,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'Review and manage learning center registration requests.',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 16),
+        ),
+        const SizedBox(height: 40),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
             stream: _supabase.from('als_centers').stream(primaryKey: ['id']).order('created_at'),
             builder: (context, snapshot) {
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
               final centers = snapshot.data!;
-              if (centers.isEmpty) return const Center(child: Text('No centers registered.'));
+              if (centers.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.domain_disabled_rounded, size: 64, color: Colors.grey.shade300),
+                      const SizedBox(height: 16),
+                      Text('No centers registered yet.', style: TextStyle(color: Colors.grey.shade600, fontSize: 18)),
+                    ],
+                  ),
+                );
+              }
 
-              return ListView.builder(
+              return ListView.separated(
                 itemCount: centers.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 16),
                 itemBuilder: (context, index) {
                   final center = centers[index];
                   final bool isPending = center['status'] == 'pending';
                   
-                  return Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
-                      title: Text(center['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(center['location']),
-                      trailing: SizedBox(
-                        width: 250,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            _buildStatusChip(center['status']),
-                            if (isPending) ...[
-                              const SizedBox(width: 16),
+                  return Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.04),
+                          blurRadius: 16,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.blue.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(Icons.business_rounded, color: Colors.blue, size: 32),
+                        ),
+                        const SizedBox(width: 24),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                center['name'], 
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 20, color: Color(0xFF1A1C1E)),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Icon(Icons.location_on_rounded, size: 16, color: Colors.grey.shade400),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    center['location'], 
+                                    style: TextStyle(color: Colors.grey.shade600, fontSize: 15, fontWeight: FontWeight.w500),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                        _buildStatusChip(center['status']),
+                        if (isPending) ...[
+                          const SizedBox(width: 32),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
                               Tooltip(
                                 message: 'Approve Center',
-                                child: IconButton(
-                                  icon: const Icon(Icons.check_circle, color: Colors.green, size: 28),
-                                  onPressed: () => _updateCenterStatus(center['id'], 'approved', center['admin_id']),
+                                child: InkWell(
+                                  onTap: () => _updateCenterStatus(center['id'], 'approved', center['admin_id']),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(color: Colors.green.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                                    child: const Icon(Icons.check_rounded, color: Colors.green, size: 24),
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 12),
                               Tooltip(
                                 message: 'Reject Center',
-                                child: IconButton(
-                                  icon: const Icon(Icons.cancel, color: Colors.red, size: 28),
-                                  onPressed: () => _updateCenterStatus(center['id'], 'rejected', null),
+                                child: InkWell(
+                                  onTap: () => _updateCenterStatus(center['id'], 'rejected', null),
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(10),
+                                    decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
+                                    child: const Icon(Icons.close_rounded, color: Colors.red, size: 24),
+                                  ),
                                 ),
                               ),
                             ],
-                          ],
-                        ),
-                      ),
+                          ),
+                        ],
+                      ],
                     ),
                   );
                 },
@@ -342,24 +511,27 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
       case 'rejected': color = Colors.red; break;
       default: color = Colors.orange;
     }
-    return Chip(
-      label: Text(status.toUpperCase(), style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
-      backgroundColor: color,
-      side: BorderSide.none,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withOpacity(0.5)),
+      ),
+      child: Text(
+        status.toUpperCase(), 
+        style: TextStyle(color: color, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 0.5),
+      ),
     );
   }
 
   Future<void> _updateCenterStatus(String id, String status, String? adminId) async {
     try {
-      // 1. Update Center Status
       await _supabase.from('als_centers').update({'status': status}).eq('id', id);
-      
-      // 2. If approved, link the center to the admin profile and verify it
       if (status == 'approved' && adminId != null) {
         await _supabase.from('profiles').update({
           'is_verified': true,
-          'als_center_id': id, // Link the center to the profile
+          'als_center_id': id,
           'is_active': true,
         }).eq('id', adminId);
       } else if (status == 'rejected' && adminId != null) {
@@ -368,7 +540,6 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
           'is_active': false,
         }).eq('id', adminId);
       }
-      
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -378,9 +549,7 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
         );
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -391,28 +560,38 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('System-Wide User Management', style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 20),
+        Text('User Management', style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 30),
         Row(
           children: [
             Expanded(
               child: TextField(
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
                   hintText: 'Search by name or email...',
-                  prefixIcon: Icon(Icons.search),
-                  border: OutlineInputBorder(),
+                  prefixIcon: const Icon(Icons.search),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
                 ),
                 onChanged: (value) => setState(() => _searchQuery = value.toLowerCase()),
               ),
             ),
             const SizedBox(width: 16),
-            DropdownButton<String>(
-              value: _selectedRoleFilter,
-              hint: const Text('All Roles'),
-              items: ['system_admin', 'center_admin', 'teacher', 'student']
-                  .map((role) => DropdownMenuItem(value: role, child: Text(role.replaceAll('_', ' ').toUpperCase())))
-                  .toList(),
-              onChanged: (value) => setState(() => _selectedRoleFilter = value),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.grey.shade300),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  value: _selectedRoleFilter,
+                  hint: const Text('All Roles'),
+                  items: ['system_admin', 'center_admin', 'teacher', 'student']
+                      .map((role) => DropdownMenuItem(value: role, child: Text(role.replaceAll('_', ' ').toUpperCase())))
+                      .toList(),
+                  onChanged: (value) => setState(() => _selectedRoleFilter = value),
+                ),
+              ),
             ),
             if (_selectedRoleFilter != null)
               IconButton(
@@ -421,7 +600,7 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
               ),
           ],
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 30),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
             stream: _supabase.from('profiles').stream(primaryKey: ['id']).order('created_at'),
@@ -429,8 +608,6 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
               if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
               
               var users = snapshot.data!;
-              
-              // Apply Filters
               if (_searchQuery.isNotEmpty) {
                 users = users.where((u) => 
                   u['full_name'].toString().toLowerCase().contains(_searchQuery) ||
@@ -441,34 +618,41 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
                 users = users.where((u) => u['role'] == _selectedRoleFilter).toList();
               }
 
-              return ListView.builder(
+              return ListView.separated(
                 itemCount: users.length,
+                separatorBuilder: (context, index) => const SizedBox(height: 12),
                 itemBuilder: (context, index) {
                   final user = users[index];
                   final bool isActive = user['is_active'] ?? true;
                   final bool isVerified = user['is_verified'] ?? false;
-                  final String fullName = user['full_name'] ?? 'Unknown User';
-                  final String email = user['email'] ?? 'No Email';
                   final String role = user['role'] ?? 'student';
 
-                  return Card(
-                    color: isActive ? null : Colors.grey.shade200,
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: isActive ? Colors.white : Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: Colors.grey.shade300, width: 1.5),
+                    ),
                     child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                       leading: CircleAvatar(
-                        backgroundColor: _getRoleColor(role),
-                        child: Text(fullName.isNotEmpty ? fullName[0].toUpperCase() : '?', 
-                          style: const TextStyle(color: Colors.white)),
+                        radius: 24,
+                        backgroundColor: _getRoleColor(role).withOpacity(0.1),
+                        child: Text(
+                          (user['full_name'] ?? '?').isNotEmpty ? user['full_name'][0].toUpperCase() : '?', 
+                          style: TextStyle(color: _getRoleColor(role), fontWeight: FontWeight.bold),
+                        ),
                       ),
-                      title: Text(fullName, style: TextStyle(
+                      title: Text(user['full_name'] ?? 'Unknown', style: TextStyle(
                         decoration: isActive ? null : TextDecoration.lineThrough,
-                        fontWeight: FontWeight.bold
+                        fontWeight: FontWeight.bold,
                       )),
-                      subtitle: Text('${role.replaceAll('_', ' ')} | $email'),
+                      subtitle: Text('${role.replaceAll('_', ' ').toUpperCase()} | ${user['email']}'),
                       trailing: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (!isVerified)
-                            const Tooltip(message: 'Unverified', child: Icon(Icons.warning, color: Colors.orange)),
+                            const Tooltip(message: 'Unverified', child: Icon(Icons.warning_amber_rounded, color: Colors.orange)),
                           const SizedBox(width: 8),
                           PopupMenuButton<String>(
                             onSelected: (action) => _handleUserAction(user, action),
@@ -476,24 +660,24 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
                               PopupMenuItem(
                                 value: 'verify',
                                 child: ListTile(
-                                  leading: Icon(isVerified ? Icons.cancel : Icons.verified, color: Colors.blue),
-                                  title: Text(isVerified ? 'Unverify Account' : 'Verify Account'),
+                                  leading: Icon(isVerified ? Icons.cancel_outlined : Icons.verified_user_outlined, color: Colors.blue),
+                                  title: Text(isVerified ? 'Unverify' : 'Verify'),
                                   dense: true,
                                 ),
                               ),
                               PopupMenuItem(
                                 value: 'toggle_active',
                                 child: ListTile(
-                                  leading: Icon(isActive ? Icons.block : Icons.check_circle, color: Colors.red),
-                                  title: Text(isActive ? 'Deactivate Account' : 'Activate Account'),
+                                  leading: Icon(isActive ? Icons.block_outlined : Icons.check_circle_outline, color: Colors.red),
+                                  title: Text(isActive ? 'Deactivate' : 'Activate'),
                                   dense: true,
                                 ),
                               ),
                               const PopupMenuItem(
                                 value: 'reset_password',
                                 child: ListTile(
-                                  leading: Icon(Icons.lock_reset, color: Colors.orange),
-                                  title: Text('Send Password Reset'),
+                                  leading: Icon(Icons.lock_reset_rounded, color: Colors.orange),
+                                  title: Text('Reset Password'),
                                   dense: true,
                                 ),
                               ),
@@ -532,16 +716,10 @@ class _SystemAdminDashboardState extends State<SystemAdminDashboard> {
         await _supabase.from('profiles').update({'is_active': !currentStatus}).eq('id', user['id']);
       } else if (action == 'reset_password') {
         await _supabase.auth.resetPasswordForEmail(user['email']);
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Password reset email sent!'))
-          );
-        }
+        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password reset email sent!')));
       }
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
-      }
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 }

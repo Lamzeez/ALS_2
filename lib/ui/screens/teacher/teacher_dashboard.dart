@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import '../../../core/service_locator.dart';
-import '../../../data/repositories/subject_repository.dart';
-import '../../../data/local/app_database.dart';
+import 'subject_detail_screen.dart';
 
 class TeacherDashboard extends StatefulWidget {
   const TeacherDashboard({super.key});
@@ -60,7 +58,12 @@ class _TeacherDashboardState extends State<TeacherDashboard> {
                   subtitle: Text(s['description'] ?? ''),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () {
-                    // Navigate to lesson editor
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => SubjectDetailScreen(subject: s),
+                      ),
+                    );
                   },
                 ),
               );

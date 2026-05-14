@@ -1,0 +1,33 @@
+Failed to run sql query: ERROR:  42601: unterminated dollar-quoted string at or near "$function$
+     BEGIN
+         INSERT INTO public.profiles (
+             id,
+            email,
+            full_name,
+            role,
+            als_center_id,
+            is_verified,
+            is_active
+        )
+        VALUES (
+            NEW.id,
+            NEW.email,
+            COALESCE(NEW.raw_user_meta_data->>'full_name', 'User'),
+            (COALESCE(NEW.raw_user_meta_data->>'role', 'student'))::public.user_role,
+            (NEW.raw_user_meta_data->>'als_center_id')::uuid,
+            FALSE,
+            TRUE
+        )
+        ON CONFLICT (id) DO UPDATE SET
+            email = EXCLUDED.email,
+            full_name = EXCLUDED.full_name,
+            role = EXCLUDED.role,
+            als_center_id = EXCLUDED.als_center_id;
+   
+        RETURN NEW;
+    END;
+-- source: dashboard
+-- user: session:c8d5c241-f1f9-41a0-a25b-e7afe2807077
+-- date: 2026-05-14T05:06:32.145Z"
+LINE 6:      AS $function$
+                ^

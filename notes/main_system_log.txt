@@ -1,10 +1,19 @@
 PS D:\Documents\Studies\SY_2025-2026\SEM2\EmergingTech\ALS-Bondave\ALS_9Class> flutter run -d chrome -t lib/main_system.dart
 Launching lib/main_system.dart on Chrome in debug mode...
-lib/ui/screens/admin/system_admin_dashboard.dart:122:51: Error: The method 'FetchOptions' isn't defined for the type '_SystemAdminDashboardState'.
- - '_SystemAdminDashboardState' is from 'package:als_9class/ui/screens/admin/system_admin_dashboard.dart' ('lib/ui/screens/admin/system_admin_dashboard.dart').
-Try correcting the name to the name of an existing method, or defining a method named 'FetchOptions'.
-    var query = _supabase.from(table).select('*', FetchOptions(count: CountOption.exact, head: true));
-                                                  ^^^^^^^^^^^^
-lib/ui/screens/admin/system_admin_dashboard.dart:122:45: Error: Too many positional arguments: 1 allowed, but 2 found.
+lib/main_system.dart:36:20: Error: The argument type 'CardTheme' can't be assigned to the parameter type 'CardThemeData?'.
+ - 'CardTheme' is from 'package:flutter/src/material/card_theme.dart' ('/D:/flutter_windows_3.38.9-stable/flutter/packages/flutter/lib/src/material/card_theme.dart').
+ - 'CardThemeData' is from 'package:flutter/src/material/card_theme.dart' ('/D:/flutter_windows_3.38.9-stable/flutter/packages/flutter/lib/src/material/card_theme.dart').
+        cardTheme: CardTheme(
+                   ^
+lib/ui/screens/admin/system_admin_dashboard.dart:283:59: Error: Not a constant expression.
+      var query = _supabase.from(table).select('*', const FetchOptions(count: CountOption.exact));
+                                                          ^^^^^^^^^^^^
+lib/ui/screens/admin/system_admin_dashboard.dart:283:47: Error: Too many positional arguments: 1 allowed, but 2 found.
 Try removing the extra positional arguments.
-    var query = _supabase.from(table).select('*', FetchOptions(count: CountOption.exact, head: true));
+      var query = _supabase.from(table).select('*', const FetchOptions(count: CountOption.exact));
+                                              ^
+lib/ui/screens/admin/system_admin_dashboard.dart:308:28: Error: Member not found: 'business_off_rounded'.
+                Icon(Icons.business_off_rounded, size: 64, color: Colors.grey.shade300),
+                           ^^^^^^^^^^^^^^^^^^^^
+Waiting for connection from debug service on Chrome...             14.9s
+Failed to compile application.

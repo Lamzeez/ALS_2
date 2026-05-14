@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS als_centers (
     name TEXT NOT NULL,
     location TEXT NOT NULL,
     status center_status DEFAULT 'pending',
-    admin_id UUID, -- Set after admin profile creation
+    admin_id UUID,
     created_at TIMESTAMPTZ DEFAULT NOW(),
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS profiles (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 4. Core Subjects (Created by Center Admin)
+-- 4. Core Subjects
 CREATE TABLE IF NOT EXISTS core_subjects (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     name TEXT NOT NULL,
@@ -46,11 +46,12 @@ CREATE TABLE IF NOT EXISTS core_subjects (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 5. Subjects (Created by Teacher)
+-- 5. Subjects (Teacher Classroom Instances)
 CREATE TABLE IF NOT EXISTS subjects (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     teacher_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
     core_subject_id UUID REFERENCES core_subjects(id) ON DELETE CASCADE,
+    als_center_id UUID REFERENCES als_centers(id) ON DELETE CASCADE,
     code TEXT UNIQUE NOT NULL,
     description TEXT,
     password TEXT NOT NULL,
@@ -58,7 +59,18 @@ CREATE TABLE IF NOT EXISTS subjects (
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 6. Enrollments
+-- 6. Lessons
+CREATE TABLE IF NOT EXISTS lessons (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
+    title TEXT NOT NULL,
+    content TEXT,
+    order_index INT NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW(),
+    updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- 7. Enrollments
 CREATE TABLE IF NOT EXISTS enrollments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     student_id UUID REFERENCES profiles(id) ON DELETE CASCADE,
@@ -67,25 +79,14 @@ CREATE TABLE IF NOT EXISTS enrollments (
     UNIQUE(student_id, subject_id)
 );
 
--- 7. Learning Materials
+-- 8. Learning Materials
 CREATE TABLE IF NOT EXISTS learning_materials (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
-    file_type TEXT NOT NULL, -- e.g., 'pdf', 'mp4', 'png'
+    file_type TEXT NOT NULL,
     file_url TEXT NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
-);
-
--- 8. Lessons
-CREATE TABLE IF NOT EXISTS lessons (
-    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-    subject_id UUID REFERENCES subjects(id) ON DELETE CASCADE,
-    title TEXT NOT NULL,
-    content TEXT, -- Markdown or JSON
-    order_index INT NOT NULL,
-    created_at TIMESTAMPTZ DEFAULT NOW(),
-    updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 -- 9. Announcements
@@ -117,142 +118,89 @@ CREATE TABLE IF NOT EXISTS system_settings (
     CONSTRAINT single_row CHECK (id = 1)
 );
 
--- Insert default settings if not present
-INSERT INTO system_settings (id, is_maintenance_mode, global_announcement) 
-VALUES (1, FALSE, NULL)
-ON CONFLICT (id) DO NOTHING;
+-- Default Settings
+INSERT INTO system_settings (id, is_maintenance_mode) VALUES (1, FALSE) ON CONFLICT (id) DO NOTHING;
 
--- RLS POLICIES
+-- RLS Enablement
 ALTER TABLE als_centers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE system_settings ENABLE ROW LEVEL SECURITY;
+ALTER TABLE core_subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE subjects ENABLE ROW LEVEL SECURITY;
+ALTER TABLE lessons ENABLE ROW LEVEL SECURITY;
+ALTER TABLE learning_materials ENABLE ROW LEVEL SECURITY;
+ALTER TABLE announcements ENABLE ROW LEVEL SECURITY;
+ALTER TABLE enrollments ENABLE ROW LEVEL SECURITY;
 
--- 1. als_centers Policies
-DROP POLICY IF EXISTS "Allow anonymous center registration" ON als_centers;
-CREATE POLICY "Allow anonymous center registration" 
-ON als_centers FOR INSERT TO public 
-WITH CHECK (status = 'pending');
+-- POLICIES
 
-DROP POLICY IF EXISTS "Allow public center viewing" ON als_centers;
-CREATE POLICY "Allow public center viewing" 
-ON als_centers FOR SELECT TO public 
-USING (true);
-
-DROP POLICY IF EXISTS "System Admin Full Access" ON als_centers;
-CREATE POLICY "System Admin Full Access" 
-ON als_centers FOR ALL TO authenticated 
-USING (
-    (auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin'
-);
-
--- 2. profiles Policies
+-- profiles
 DROP POLICY IF EXISTS "Public profiles are viewable by everyone" ON profiles;
-CREATE POLICY "Public profiles are viewable by everyone" 
-ON profiles FOR SELECT USING (true);
-
+CREATE POLICY "Public profiles are viewable by everyone" ON profiles FOR SELECT USING (true);
 DROP POLICY IF EXISTS "Users can update own profile" ON profiles;
-CREATE POLICY "Users can update own profile" 
-ON profiles FOR UPDATE USING (auth.uid() = id);
-
+CREATE POLICY "Users can update own profile" ON profiles FOR UPDATE USING (auth.uid() = id);
 DROP POLICY IF EXISTS "System Admin Profile Management" ON profiles;
-CREATE POLICY "System Admin Profile Management"
-ON profiles FOR ALL TO authenticated
-USING (
-    (auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin'
+CREATE POLICY "System Admin Profile Management" ON profiles FOR ALL TO authenticated USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin');
+DROP POLICY IF EXISTS "Center Admin Profile Management" ON profiles;
+CREATE POLICY "Center Admin Profile Management" ON profiles FOR UPDATE TO authenticated USING (
+    (auth.jwt() -> 'user_metadata' ->> 'role') = 'center_admin' AND 
+    als_center_id = (SELECT als_center_id FROM profiles WHERE id = auth.uid())
 );
 
--- 3. system_settings Policies
-DROP POLICY IF EXISTS "Allow everyone to view settings" ON system_settings;
-CREATE POLICY "Allow everyone to view settings"
-ON system_settings FOR SELECT TO public
-USING (true);
+-- als_centers
+DROP POLICY IF EXISTS "Allow anonymous center registration" ON als_centers;
+CREATE POLICY "Allow anonymous center registration" ON als_centers FOR INSERT TO public WITH CHECK (status = 'pending');
+DROP POLICY IF EXISTS "Allow public center viewing" ON als_centers;
+CREATE POLICY "Allow public center viewing" ON als_centers FOR SELECT TO public USING (true);
+DROP POLICY IF EXISTS "System Admin Full Access" ON als_centers;
+CREATE POLICY "System Admin Full Access" ON als_centers FOR ALL TO authenticated USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin');
 
-DROP POLICY IF EXISTS "Allow system admins to manage settings" ON system_settings;
-CREATE POLICY "Allow system admins to manage settings"
-ON system_settings FOR ALL TO public
-USING (
-    (auth.jwt() -> 'user_metadata' ->> 'role') = 'system_admin'
-);
+-- core_subjects
+DROP POLICY IF EXISTS "View subjects" ON core_subjects;
+CREATE POLICY "View subjects" ON core_subjects FOR SELECT USING (true);
+DROP POLICY IF EXISTS "Center Admin Manage Own Subjects" ON core_subjects;
+CREATE POLICY "Center Admin Manage Own Subjects" ON core_subjects FOR ALL TO authenticated USING ((auth.jwt() -> 'user_metadata' ->> 'role') = 'center_admin');
 
--- TRIGGERS & FUNCTIONS
+-- subjects
+DROP POLICY IF EXISTS "Teachers manage own subjects" ON subjects;
+CREATE POLICY "Teachers manage own subjects" ON subjects FOR ALL TO authenticated USING (teacher_id = auth.uid() OR (auth.jwt() -> 'user_metadata' ->> 'role') = 'center_admin');
+DROP POLICY IF EXISTS "Anyone view subjects" ON subjects;
+CREATE POLICY "Anyone view subjects" ON subjects FOR SELECT TO authenticated USING (true);
 
--- Trigger to create a profile when a new user signs up
-CREATE OR REPLACE FUNCTION public.handle_new_user()
-RETURNS TRIGGER AS $$
+-- Trigger Function
+CREATE OR REPLACE FUNCTION public.handle_new_user() RETURNS TRIGGER LANGUAGE plpgsql SECURITY DEFINER AS $$
 BEGIN
-    INSERT INTO public.profiles (id, email, full_name, role)
-    VALUES (
-        NEW.id,
-        NEW.email,
-        COALESCE(NEW.raw_user_meta_data->>'full_name', ''),
-        (COALESCE(NEW.raw_user_meta_data->>'role', 'student'))::user_role
-    );
-    RETURN NEW;
+  INSERT INTO public.profiles (id, email, full_name, role, als_center_id, is_verified, is_active)
+  VALUES (
+    NEW.id,
+    NEW.email,
+    COALESCE(NEW.raw_user_meta_data->>'full_name', 'User'),
+    (COALESCE(NEW.raw_user_meta_data->>'role', 'student'))::user_role,
+    (NULLIF(NEW.raw_user_meta_data->>'als_center_id', ''))::uuid,
+    FALSE,
+    TRUE
+  )
+  ON CONFLICT (id) DO UPDATE SET
+    email = EXCLUDED.email,
+    full_name = EXCLUDED.full_name,
+    role = EXCLUDED.role,
+    als_center_id = EXCLUDED.als_center_id;
+  RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$;
 
 DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-CREATE TRIGGER on_auth_user_created
-    AFTER INSERT ON auth.users
-    FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
+CREATE TRIGGER on_auth_user_created AFTER INSERT ON auth.users FOR EACH ROW EXECUTE PROCEDURE public.handle_new_user();
 
--- Trigger for updated_at
-CREATE OR REPLACE FUNCTION update_updated_at_column()
-RETURNS TRIGGER AS $$
-BEGIN
-    NEW.updated_at = NOW();
-    RETURN NEW;
-END;
-$$ language 'plpgsql';
-
-DROP TRIGGER IF EXISTS update_profiles_updated_at ON profiles;
-CREATE TRIGGER update_profiles_updated_at BEFORE UPDATE ON profiles FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
-
-DROP TRIGGER IF EXISTS update_als_centers_updated_at ON als_centers;
-CREATE TRIGGER update_als_centers_updated_at BEFORE UPDATE ON als_centers FOR EACH ROW EXECUTE PROCEDURE update_updated_at_column();
-
--- Enable Realtime
+-- Realtime
 DO $$ BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'als_centers') THEN
-        ALTER PUBLICATION supabase_realtime ADD TABLE als_centers;
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'profiles') THEN
-        ALTER PUBLICATION supabase_realtime ADD TABLE profiles;
-    END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'system_settings') THEN
-        ALTER PUBLICATION supabase_realtime ADD TABLE system_settings;
-    END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'als_centers') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE als_centers;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'profiles') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE profiles;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_publication_tables WHERE pubname = 'supabase_realtime' AND tablename = 'system_settings') THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE system_settings;
+  END IF;
 END $$;
-
- - -   4 .   c o r e _ s u b j e c t s   P o l i c i e s 
- A L T E R   T A B L E   c o r e _ s u b j e c t s   E N A B L E   R O W   L E V E L   S E C U R I T Y ; 
- 
- D R O P   P O L I C Y   I F   E X I S T S   \  
- C e n t e r  
- A d m i n  
- F u l l  
- A c c e s s \   O N   c o r e _ s u b j e c t s ; 
- C R E A T E   P O L I C Y   \ C e n t e r  
- A d m i n  
- F u l l  
- A c c e s s \   
- O N   c o r e _ s u b j e c t s   F O R   A L L   T O   a u t h e n t i c a t e d   
- U S I N G   ( 
-         ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' r o l e ' )   =   ' c e n t e r _ a d m i n '   A N D   
-         a l s _ c e n t e r _ i d   =   ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' a l s _ c e n t e r _ i d ' ) : : u u i d 
- ) 
- W I T H   C H E C K   ( 
-         ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' r o l e ' )   =   ' c e n t e r _ a d m i n '   A N D   
-         a l s _ c e n t e r _ i d   =   ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' a l s _ c e n t e r _ i d ' ) : : u u i d 
- ) ; 
- 
- D R O P   P O L I C Y   I F   E X I S T S   \ P u b l i c  
- V i e w  
- S u b j e c t s \   O N   c o r e _ s u b j e c t s ; 
- C R E A T E   P O L I C Y   \ P u b l i c  
- V i e w  
- S u b j e c t s \   
- O N   c o r e _ s u b j e c t s   F O R   S E L E C T   T O   p u b l i c   
- U S I N G   ( t r u e ) ; 
-  
- 

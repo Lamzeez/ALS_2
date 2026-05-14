@@ -5,10 +5,30 @@ Table: als_centers
 - Allow public center viewing         | SELECT | public
 - System Admin Full Access            | ALL    | authenticated
 
+Table: announcements
+- Teachers manage own announcements   | ALL    | authenticated
+- View announcements                  | SELECT | public
+
+Table: core_subjects
+- Center Admin Manage Own Subjects    | ALL    | authenticated
+
+Table: learning_materials
+- Teachers manage own materials       | ALL    | authenticated
+- View materials                      | SELECT | public
+
+Table: lessons
+- Teachers manage own lessons         | ALL    | authenticated
+- View lessons                        | SELECT | public
+
 Table: profiles
 - Public profiles are viewable by everyone | SELECT | public
 - System Admin Profile Management          | ALL    | authenticated
+- Center Admin Profile Management          | UPDATE | authenticated
 - Users can update own profile             | UPDATE | public
+
+Table: subjects
+- Students can view subjects          | SELECT | authenticated
+- Teachers can manage own subjects    | ALL    | authenticated
 
 Table: system_settings
 - Allow everyone to view settings       | SELECT | public

@@ -42,11 +42,58 @@ class MobileAuthWrapper extends StatelessWidget {
         final session = snapshot.data?.session;
         if (session == null) return const LoginScreen();
         
-        final role = session.user.userMetadata?['role'];
-        if (role == 'teacher') {
-          return const TeacherDashboard();
-        } else if (role == 'student') {
-          return const StudentDashboard();
+        final user = session.user;
+        final role = user.userMetadata?['role'];
+        
+        if (role == 'teacher' || role == 'student') {
+          return FutureBuilder<Map<String, dynamic>?>(
+            future: Supabase.instance.client.from('profiles').select('is_verified').eq('id', user.id).maybeSingle(),
+            builder: (context, profileSnapshot) {
+              if (profileSnapshot.connectionState == ConnectionState.waiting) {
+                return const Scaffold(body: Center(child: CircularProgressIndicator()));
+              }
+
+              final isVerified = profileSnapshot.data?['is_verified'] ?? false;
+              
+              if (!isVerified) {
+                return Scaffold(
+                  body: Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(32.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(Icons.hourglass_empty, size: 80, color: Colors.orange),
+                          const SizedBox(height: 24),
+                          const Text(
+                            "Account Pending Approval",
+                            style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                          ),
+                          const SizedBox(height: 16),
+                          const Text(
+                            "Your registration has been received and is waiting for approval from your ALS Center Admin. Please check back later.",
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 16, color: Colors.grey),
+                          ),
+                          const SizedBox(height: 48),
+                          ElevatedButton(
+                            onPressed: () => Supabase.instance.client.auth.signOut(),
+                            style: ElevatedButton.styleFrom(
+                              minimumSize: const Size.fromHeight(56),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            child: const Text("Logout"),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }
+
+              return role == 'teacher' ? const TeacherDashboard() : const StudentDashboard();
+            },
+          );
         } else {
           return const Scaffold(body: Center(child: Text("Access Denied: Please use the Web Admin Portal")));
         }
