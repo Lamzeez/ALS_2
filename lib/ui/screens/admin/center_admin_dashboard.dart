@@ -329,9 +329,10 @@ class _CenterAdminDashboardState extends State<CenterAdminDashboard> {
                     child: ListTile(
                       leading: const Icon(Icons.book, color: Colors.blue),
                       title: Text(item['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                      trailing: IconButton(icon: const Icon(Icons.delete, color: Colors.red), onPressed: () {
-                        _supabase.from('core_subjects').delete().eq('id', item['id']);
-                      }),
+                      trailing: IconButton(
+                        icon: const Icon(Icons.delete, color: Colors.red), 
+                        onPressed: () => _deleteCoreSubject(item['id'], item['name']),
+                      ),
                     ),
                   );
                 },
@@ -369,5 +370,35 @@ class _CenterAdminDashboardState extends State<CenterAdminDashboard> {
         ],
       ),
     );
+  }
+
+  Future<void> _deleteCoreSubject(String id, String name) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Subject'),
+        content: Text('Are you sure you want to delete "$name"? This will also remove any related content.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true), 
+            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true) {
+      try {
+        await _supabase.from('core_subjects').delete().eq('id', id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Subject deleted.')));
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
+        }
+      }
+    }
   }
 }

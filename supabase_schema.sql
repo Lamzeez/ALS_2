@@ -223,3 +223,36 @@ DO $$ BEGIN
         ALTER PUBLICATION supabase_realtime ADD TABLE system_settings;
     END IF;
 END $$;
+
+ - -   4 .   c o r e _ s u b j e c t s   P o l i c i e s 
+ A L T E R   T A B L E   c o r e _ s u b j e c t s   E N A B L E   R O W   L E V E L   S E C U R I T Y ; 
+ 
+ D R O P   P O L I C Y   I F   E X I S T S   \  
+ C e n t e r  
+ A d m i n  
+ F u l l  
+ A c c e s s \   O N   c o r e _ s u b j e c t s ; 
+ C R E A T E   P O L I C Y   \ C e n t e r  
+ A d m i n  
+ F u l l  
+ A c c e s s \   
+ O N   c o r e _ s u b j e c t s   F O R   A L L   T O   a u t h e n t i c a t e d   
+ U S I N G   ( 
+         ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' r o l e ' )   =   ' c e n t e r _ a d m i n '   A N D   
+         a l s _ c e n t e r _ i d   =   ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' a l s _ c e n t e r _ i d ' ) : : u u i d 
+ ) 
+ W I T H   C H E C K   ( 
+         ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' r o l e ' )   =   ' c e n t e r _ a d m i n '   A N D   
+         a l s _ c e n t e r _ i d   =   ( a u t h . j w t ( )   - >   ' u s e r _ m e t a d a t a '   - > >   ' a l s _ c e n t e r _ i d ' ) : : u u i d 
+ ) ; 
+ 
+ D R O P   P O L I C Y   I F   E X I S T S   \ P u b l i c  
+ V i e w  
+ S u b j e c t s \   O N   c o r e _ s u b j e c t s ; 
+ C R E A T E   P O L I C Y   \ P u b l i c  
+ V i e w  
+ S u b j e c t s \   
+ O N   c o r e _ s u b j e c t s   F O R   S E L E C T   T O   p u b l i c   
+ U S I N G   ( t r u e ) ; 
+  
+ 
